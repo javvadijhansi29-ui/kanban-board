@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kanban Flow - Smart Task Management & Analytics</title>
+    <meta name="description" content="A modern, high-performance Kanban Board and Analytics Dashboard application with real-time drag-and-drop and secure user authentication.">
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Application Styles -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Background Animated Shapes -->
+    <div class="bg-gradient-orb orb-1"></div>
+    <div class="bg-gradient-orb orb-2"></div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <!-- ========================================== -->
+    <!-- 1. AUTHENTICATION VIEW                     -->
+    <!-- ========================================== -->
+    <main id="auth-view" class="auth-wrapper">
+        <div class="auth-card glass-panel">
+            <div class="auth-header">
+                <div class="app-brand-logo">
+                    <i class="fa-solid fa-kanban brand-icon"></i>
+                    <span class="brand-name">Kanban<span class="highlight">Flow</span></span>
+                </div>
+                <h1 id="auth-title">Welcome Back</h1>
+                <p id="auth-subtitle">Sign in to manage your projects and tasks</p>
+            </div>
+
+            <!-- Auth Form -->
+            <form id="auth-form" autocomplete="off" novalidate>
+                <div class="input-group">
+                    <label for="auth-username">
+                        <i class="fa-regular fa-user"></i> Username
+                    </label>
+                    <input type="text" id="auth-username" required minlength="3" maxlength="50" placeholder="Enter your username" autocomplete="username">
+                    <span class="field-error" id="username-error"></span>
+                </div>
+
+                <div class="input-group">
+                    <label for="auth-password">
+                        <i class="fa-solid fa-lock"></i> Password
+                    </label>
+                    <div class="password-input-wrapper">
+                        <input type="password" id="auth-password" required minlength="6" placeholder="Enter your password" autocomplete="current-password">
+                        <button type="button" id="toggle-password-btn" class="icon-btn-ghost" title="Toggle password visibility">
+                            <i class="fa-regular fa-eye" id="password-eye-icon"></i>
+                        </button>
+                    </div>
+                    <span class="field-error" id="password-error"></span>
+                </div>
+
+                <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-block">
+                    <span id="auth-btn-text">Sign In</span>
+                    <i class="fa-solid fa-arrow-right icon-right"></i>
+                </button>
+            </form>
+
+            <div class="auth-toggle">
+                <span id="auth-toggle-text">Don't have an account?</span>
+                <button type="button" id="auth-toggle-btn" class="btn-link">Create Account</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ========================================== -->
+    <!-- 2. MAIN APPLICATION VIEW LAYOUT            -->
+    <!-- ========================================== -->
+    <div id="app-view" class="app-layout hidden">
+        <!-- Top Navigation Bar -->
+        <header class="app-header glass-navbar">
+            <div class="nav-left">
+                <div class="nav-brand">
+                    <i class="fa-solid fa-kanban brand-icon"></i>
+                    <span class="brand-name">Kanban<span class="highlight">Flow</span></span>
+                </div>
+
+                <!-- View Switcher Tabs -->
+                <nav class="view-tabs-nav" aria-label="Main Navigation">
+                    <button type="button" id="tab-board-btn" class="view-tab-btn active">
+                        <i class="fa-solid fa-table-columns"></i>
+                        <span>Board</span>
+                    </button>
+                    <button type="button" id="tab-dashboard-btn" class="view-tab-btn">
+                        <i class="fa-solid fa-chart-pie"></i>
+                        <span>Dashboard</span>
+                    </button>
+                </nav>
+            </div>
+
+            <div class="search-bar-wrapper">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="task-search-input" placeholder="Search tasks by title or description..." aria-label="Search tasks">
+            </div>
+
+            <div class="nav-actions">
+                <button type="button" id="theme-toggle-btn" class="icon-btn glass-btn" title="Toggle Dark/Light Theme">
+                    <i class="fa-solid fa-moon" id="theme-icon"></i>
+                </button>
+
+                <button type="button" id="create-task-nav-btn" class="btn btn-accent">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>New Task</span>
+                </button>
+
+                <div class="user-profile-badge">
+                    <div class="avatar" id="user-avatar">U</div>
+                    <span id="user-display-name" class="username-text">User</span>
+                </div>
+
+                <button type="button" id="logout-btn" class="icon-btn glass-btn danger-hover" title="Log Out">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- VIEW A: KANBAN BOARD VIEW -->
+        <div id="board-view-container" class="view-content-section">
+            <!-- Stats Bar -->
+            <div class="stats-bar container">
+                <div class="stat-pill pill-total">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span>Total Tasks: <strong id="stat-total">0</strong></span>
+                </div>
+                <div class="stat-pill pill-todo">
+                    <i class="fa-regular fa-circle"></i>
+                    <span>To Do: <strong id="stat-todo">0</strong></span>
+                </div>
+                <div class="stat-pill pill-in-progress">
+                    <i class="fa-solid fa-spinner"></i>
+                    <span>In Progress: <strong id="stat-in-progress">0</strong></span>
+                </div>
+                <div class="stat-pill pill-done">
+                    <i class="fa-regular fa-circle-check"></i>
+                    <span>Done: <strong id="stat-done">0</strong></span>
+                </div>
+            </div>
+
+            <!-- Kanban Board Grid -->
+            <main class="kanban-board-container container">
+                <div class="kanban-grid">
+                    
+                    <!-- COLUMN 1: TO DO -->
+                    <section class="kanban-column" id="column-todo" data-column="todo">
+                        <div class="column-header header-todo">
+                            <div class="column-title">
+                                <span class="status-indicator indicator-todo"></span>
+                                <h2>To Do</h2>
+                            </div>
+                            <span class="column-count" id="count-todo">0</span>
+                        </div>
+                        <div class="task-list drop-zone" id="list-todo" data-column="todo">
+                            <!-- Tasks dynamically injected here -->
+                        </div>
+                        <button type="button" class="add-card-quick-btn" data-column="todo">
+                            <i class="fa-solid fa-plus"></i> Add a task
+                        </button>
+                    </section>
+
+                    <!-- COLUMN 2: IN PROGRESS -->
+                    <section class="kanban-column" id="column-in-progress" data-column="in_progress">
+                        <div class="column-header header-in-progress">
+                            <div class="column-title">
+                                <span class="status-indicator indicator-in-progress"></span>
+                                <h2>In Progress</h2>
+                            </div>
+                            <span class="column-count" id="count-in-progress">0</span>
+                        </div>
+                        <div class="task-list drop-zone" id="list-in_progress" data-column="in_progress">
+                            <!-- Tasks dynamically injected here -->
+                        </div>
+                        <button type="button" class="add-card-quick-btn" data-column="in_progress">
+                            <i class="fa-solid fa-plus"></i> Add a task
+                        </button>
+                    </section>
+
+                    <!-- COLUMN 3: DONE -->
+                    <section class="kanban-column" id="column-done" data-column="done">
+                        <div class="column-header header-done">
+                            <div class="column-title">
+                                <span class="status-indicator indicator-done"></span>
+                                <h2>Done</h2>
+                            </div>
+                            <span class="column-count" id="count-done">0</span>
+                        </div>
+                        <div class="task-list drop-zone" id="list-done" data-column="done">
+                            <!-- Tasks dynamically injected here -->
+                        </div>
+                        <button type="button" class="add-card-quick-btn" data-column="done">
+                            <i class="fa-solid fa-plus"></i> Add a task
+                        </button>
+                    </section>
+
+                </div>
+            </main>
+        </div>
+
+        <!-- VIEW B: ANALYTICS DASHBOARD VIEW -->
+        <div id="dashboard-view-container" class="view-content-section hidden">
+            <main class="dashboard-container container">
+                
+                <!-- Dashboard Welcome Banner -->
+                <div class="dashboard-banner glass-panel">
+                    <div class="banner-content">
+                        <h2>Workspace Productivity Overview</h2>
+                        <p>Track project velocity, task status distribution, and key performance metrics in real-time.</p>
+                    </div>
+                    <div class="banner-badge">
+                        <span class="health-dot"></span>
+                        <span id="health-text">Project Health: Active</span>
+                    </div>
+                </div>
+
+                <!-- KPI Cards Grid -->
+                <div class="kpi-grid">
+                    <div class="kpi-card glass-panel kpi-total">
+                        <div class="kpi-header">
+                            <span class="kpi-title">Total Tasks</span>
+                            <div class="kpi-icon-wrapper icon-total">
+                                <i class="fa-solid fa-layer-group"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="kpi-total-val">0</div>
+                        <div class="kpi-subtitle">Active items in your board</div>
+                    </div>
+
+                    <div class="kpi-card glass-panel kpi-todo">
+                        <div class="kpi-header">
+                            <span class="kpi-title">Pending (To Do)</span>
+                            <div class="kpi-icon-wrapper icon-todo">
+                                <i class="fa-regular fa-clock"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="kpi-todo-val">0</div>
+                        <div class="kpi-subtitle"><span id="kpi-todo-pct">0%</span> of total workspace</div>
+                    </div>
+
+                    <div class="kpi-card glass-panel kpi-in-progress">
+                        <div class="kpi-header">
+                            <span class="kpi-title">In Progress</span>
+                            <div class="kpi-icon-wrapper icon-in-progress">
+                                <i class="fa-solid fa-spinner"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="kpi-in-progress-val">0</div>
+                        <div class="kpi-subtitle"><span id="kpi-in-progress-pct">0%</span> currently active</div>
+                    </div>
+
+                    <div class="kpi-card glass-panel kpi-done">
+                        <div class="kpi-header">
+                            <span class="kpi-title">Completion Rate</span>
+                            <div class="kpi-icon-wrapper icon-done">
+                                <i class="fa-regular fa-circle-check"></i>
+                            </div>
+                        </div>
+                        <div class="kpi-value" id="kpi-completion-val">0%</div>
+                        <div class="kpi-subtitle"><span id="kpi-done-count">0</span> tasks completed</div>
+                    </div>
+                </div>
+
+                <!-- Dashboard Charts & Analytics Grid -->
+                <div class="dashboard-analytics-grid">
+                    
+                    <!-- Status Breakdown Progress Card -->
+                    <div class="analytics-card glass-panel">
+                        <div class="card-title-bar">
+                            <h3><i class="fa-solid fa-chart-bar"></i> Status Distribution</h3>
+                            <span class="card-subtitle">Real-time breakdown by column</span>
+                        </div>
+                        
+                        <div class="status-bars-container">
+                            <!-- To Do Progress Bar -->
+                            <div class="status-bar-item">
+                                <div class="bar-label-group">
+                                    <span class="label-title"><span class="status-indicator indicator-todo"></span> To Do</span>
+                                    <span class="label-stats" id="bar-stat-todo">0 (0%)</span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill fill-todo" id="bar-fill-todo" style="width: 0%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- In Progress Progress Bar -->
+                            <div class="status-bar-item">
+                                <div class="bar-label-group">
+                                    <span class="label-title"><span class="status-indicator indicator-in-progress"></span> In Progress</span>
+                                    <span class="label-stats" id="bar-stat-in-progress">0 (0%)</span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill fill-in-progress" id="bar-fill-in-progress" style="width: 0%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Done Progress Bar -->
+                            <div class="status-bar-item">
+                                <div class="bar-label-group">
+                                    <span class="label-title"><span class="status-indicator indicator-done"></span> Done</span>
+                                    <span class="label-stats" id="bar-stat-done">0 (0%)</span>
+                                </div>
+                                <div class="progress-track">
+                                    <div class="progress-fill fill-done" id="bar-fill-done" style="width: 0%;"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Circular Gauge Completion Card -->
+                    <div class="analytics-card glass-panel flex-center-column">
+                        <div class="card-title-bar text-center">
+                            <h3><i class="fa-solid fa-bullseye"></i> Productivity Gauge</h3>
+                            <span class="card-subtitle">Percentage of finished tasks</span>
+                        </div>
+                        
+                        <div class="radial-gauge-wrapper">
+                            <svg class="radial-gauge" viewBox="0 0 120 120">
+                                <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+                                <circle class="gauge-fill" id="gauge-circle-fill" cx="60" cy="60" r="50" stroke-dasharray="314.15" stroke-dashoffset="314.15"></circle>
+                            </svg>
+                            <div class="gauge-center-text">
+                                <span class="gauge-percent" id="gauge-percent-text">0%</span>
+                                <span class="gauge-label">Done</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Task Activity Stream -->
+                <div class="activity-section glass-panel">
+                    <div class="card-title-bar">
+                        <h3><i class="fa-solid fa-clock-rotate-left"></i> Task Activity Stream</h3>
+                        <span class="card-subtitle">Detailed list of your tasks</span>
+                    </div>
+
+                    <div class="activity-table-wrapper">
+                        <table class="activity-table">
+                            <thead>
+                                <tr>
+                                    <th>Task Title</th>
+                                    <th>Status</th>
+                                    <th>Description</th>
+                                    <th>Created Date</th>
+                                    <th class="text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="activity-table-body">
+                                <!-- Dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 3. TASK CREATE / EDIT MODAL                -->
+    <!-- ========================================== -->
+    <div id="task-modal" class="modal-backdrop hidden">
+        <div class="modal-card glass-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="modal-header">
+                <h3 id="modal-title">Create New Task</h3>
+                <button type="button" id="modal-close-btn" class="icon-btn-ghost">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="task-form" autocomplete="off">
+                <input type="hidden" id="task-id-input">
+                
+                <div class="input-group">
+                    <label for="task-title-input">Task Title <span class="required">*</span></label>
+                    <input type="text" id="task-title-input" required maxlength="150" placeholder="e.g. Implement Dashboard Analytics View">
+                </div>
+
+                <div class="input-group">
+                    <label for="task-desc-input">Description</label>
+                    <textarea id="task-desc-input" rows="4" placeholder="Add detailed instructions or notes for this task..."></textarea>
+                </div>
+
+                <div class="input-group">
+                    <label for="task-status-select">Status Column <span class="required">*</span></label>
+                    <select id="task-status-select" required>
+                        <option value="todo">To Do</option>
+                        <option value="in_progress">In Progress</option>
+                        <option value="done">Done</option>
+                    </select>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" id="modal-cancel-btn" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" id="task-save-btn" class="btn btn-accent">Save Task</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- 4. DELETE CONFIRMATION MODAL               -->
+    <!-- ========================================== -->
+    <div id="delete-modal" class="modal-backdrop hidden">
+        <div class="modal-card glass-modal modal-danger" role="dialog" aria-modal="true">
+            <div class="modal-header">
+                <h3>Delete Task</h3>
+                <button type="button" id="delete-modal-close-btn" class="icon-btn-ghost">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <i class="fa-solid fa-triangle-exclamation danger-icon"></i>
+                <p>Are you sure you want to delete this task? This action cannot be undone.</p>
+                <p class="delete-task-preview" id="delete-task-title-preview"></p>
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="delete-cancel-btn" class="btn btn-secondary">Cancel</button>
+                <button type="button" id="delete-confirm-btn" class="btn btn-danger">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script src="js/app.js"></script>
+</body>
+</html>
