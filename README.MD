@@ -124,27 +124,3 @@ Start the application
 
 ```
 npm run dev
-```
-
----
-
-## 📸 Screenshots
-
-Add screenshots of:
-
-- Login Page
-- Dashboard
-- Kanban Board
-- Task Creation
-- Drag and Drop Feature
-
----
-
-## 📚 Future Enhancements
-
-- Email Notifications
-- Team Collaboration
-- File Attachments
-- Due Date Reminders
-- Dark Mode
-- Mobile Application.
